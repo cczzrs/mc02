@@ -13,6 +13,8 @@ mc02/
 ├── STM32H723xG_flash.ld                 # 链接脚本（复制自 CtrBoard-H7_ALL）
 ├── startup_stm32h723xx.s                # 启动文件（复制自 CtrBoard-H7_ALL）
 ├── led/main.c                           # WS2812 闪烁测试
+├── rx2w/                                # FPGA 两线输出接收联测
+├── esp32_bridge/                        # XIAO ESP32S3 串口透传（读 mc02 输出）
 ├── 达妙科技DM-MC-Board02电机开发板使用说明书V1.1.pdf   # 使用说明书（与 sources 内两份副本 MD5 相同）
 └── sources/                             # 只读，不修改
     ├── CtrBoard-H7_ALL/                    # 机械臂控制项目（初步实现）（可被参考）
@@ -168,6 +170,8 @@ mc02/
 | 目标 | 源码 | 功能 |
 |---|---|---|
 | `led` | `led/main.c` | 开机蜂鸣器（PB15）响 3 声，然后 WS2812（LED3，PA7 = SPI6_MOSI，AF8）绿灯 0.5 s 亮 / 0.5 s 灭。参数对照 `sources/CtrBoard-H7_ALL`：PC15（POWER_5V）置高；SPI6 主机、仅发送、8 bit、CPHA 第 2 边沿，内核时钟 HSE 24 MHz /4 = 6 MHz；0 码 0x60、1 码 0x78，GRB 顺序，再发 40 字节 0 复位 |
+| `rx2w` | `rx2w/main.c`、`rx2w/expect_pass.h` | 接收 FPGA 两线输出（50 MHz 门控时钟，SPI 模式 1）。默认 SPI4 从机：clk_out → PE2（USART10 插座 RX 脚），sdo → PE13（舵机排针 TIM1_CH3，IOSWP 作输入），每根信号配一根 GND；`RX_SPI=1` 时改用 SPI1（LCD 接口 PB3/PD7）。DMA1 环形缓冲 + D-cache，与 expect_pass.bin 逐字节比对，统计每秒经 USART1（PA9，921600）输出。开机响 3 声。实测 SPI1 425,143,287 字节、SPI4 396,226,000 字节均 0 不一致，6,248,17x B/s |
+| `esp32_bridge` | `esp32_bridge/`（PlatformIO） | XIAO ESP32S3 串口透传：D6（GPIO43）→ PA10，D7（GPIO44）← PA09。`mon` 环境 921600 8N1，用来读 rx2w 输出；`xiao` 环境 115200 8E1，用于 ROM 串口引导程序（该方向未验证通） |
 
 SPI6 寄存器级驱动实测踩过的两个坑（寄存器快照 + 蜂鸣器编码读 SR 定位）：
 
